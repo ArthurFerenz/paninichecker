@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fifa Checker Web</title>
+    <style>
+      body { margin: 0; font-family: Inter, Arial, sans-serif; background: #0f1118; color: #f2f4f8; }
+      .page { max-width: 980px; margin: 0 auto; padding: 24px; }
+      .card { background: #14151d; border-radius: 18px; padding: 24px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
+      h1, h2 { margin: 0 0 18px; }
+      .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+      textarea { width: 100%; min-height: 130px; border-radius: 12px; border: 1px solid #262936; background: #1f1f29; color: #f2f4f8; padding: 14px; resize: vertical; }
+      input { width: 100%; border-radius: 12px; border: 1px solid #262936; background: #12131b; color: #f2f4f8; padding: 12px 14px; margin-bottom: 10px; }
+      button { width: 100%; border: none; border-radius: 12px; padding: 12px 16px; font-weight: 700; cursor: pointer; background: #6d3adb; color: #fff; transition: transform .15s ease, background .15s ease; }
+      label { display: block; margin-bottom: 6px; font-size: 0.95rem; color: #9aa0b3; }
+      .logout-link { color: #82c7ff; text-decoration: none; margin-left: 10px; }
+      .logout-link:hover { text-decoration: underline; }
+      button:hover { transform: translateY(-1px); background: #764df0; }
+      .danger { background: #e74c3c; }
+      .danger:hover { background: #c0392b; }
+      .messages { display: grid; gap: 12px; margin-bottom: 16px; }
+      .message { border-radius: 12px; padding: 14px; white-space: pre-wrap; }
+      .success { background: #0d2a17; border: 1px solid #1f7f46; }
+      .error { background: #2e1218; border: 1px solid #8a1f2f; }
+      .meta { color: #9aa0b3; font-size: 0.95rem; }
+      .section { background: #181a22; border-radius: 18px; padding: 18px; }
+      .section h2 { margin-bottom: 10px; }
+      .small { font-size: 0.92rem; color: #a5a7b5; }
+      .button-group { display: grid; gap: 10px; }
+      .stats-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+      .stat-card { flex: 1; min-width: 180px; background: #0f1118; border: 1px solid #262936; border-radius: 14px; padding: 14px; }
+      .category-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 14px; }
+      .category-card { background: #0f1118; border: 1px solid #262936; border-radius: 14px; padding: 12px; }
+      .footer { margin-top: 22px; color: #8f95a8; font-size: 0.95rem; }
+      .row { display: flex; gap: 14px; flex-wrap: wrap; }
+      .row button { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="card">
+        <h1>Fifa Checker Web</h1>
+        {% if logged_in %}
+          <p class="meta">Logado como <strong>{{ username }}</strong>. <a class="logout-link" href="{{ url_for('logout') }}">Sair</a></p>
+        {% else %}
+          <p class="meta">Faça login ou cadastre um novo usuário para começar a usar o app.</p>
+        {% endif %}
+        <div class="messages">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+        </div>
+
+        {% if not logged_in %}
+          <div class="grid">
+            <div class="section">
+              <h2>Login</h2>
+              <form action="{{ url_for('login') }}" method="post">
+                <label for="login-name">Nome</label>
+                <input id="login-name" name="name" type="text" placeholder="Seu nome" required>
+                <label for="login-password">Senha</label>
+                <input id="login-password" name="password" type="password" placeholder="Sua senha" required>
+                <button type="submit">Entrar</button>
+              </form>
+            </div>
+
+            <div class="section">
+              <h2>Cadastro</h2>
+              <form action="{{ url_for('signup') }}" method="post">
+                <label for="signup-name">Nome</label>
+                <input id="signup-name" name="name" type="text" placeholder="Nome do usuário" required>
+                <label for="signup-password">Senha</label>
+                <input id="signup-password" name="password" type="password" placeholder="Senha" required>
+                <button type="submit">Cadastrar</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <div class="section">
+            <h2>Verificar</h2>
+            <form action="{{ url_for('check') }}" method="post">
+              <textarea name="input_text" placeholder="Digite figurinhas para checar..."></textarea>
+              <button type="submit">Checar</button>
+            </form>
+          </div>
+
+          <div class="grid">
+            <div class="section">
+              <h2>Registrar</h2>
+              <form action="{{ url_for('register') }}" method="post">
+                <textarea name="input_text" placeholder="Digite figurinhas para registrar..."></textarea>
+                <button type="submit">Registrar</button>
+              </form>
+            </div>
+
+            <div class="section">
+              <h2>Remover</h2>
+              <form action="{{ url_for('clear') }}" method="post">
+                <textarea name="input_text" placeholder="Digite figurinhas para remover..."></textarea>
+                <button type="submit">Remover</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="section">
+            <h2>Register All</h2>
+            <p class="small">Informe as figurinhas faltantes por categoria para marcar a coleção como completa.</p>
+            <form action="{{ url_for('register_all') }}" method="post">
+              <textarea name="input_text" placeholder="Ex: BRA: 1, 2; RSA: 3, 7"></textarea>
+              <button type="submit">Registrar todos</button>
+            </form>
+          </div>
+
+          <div class="section">
+            <h2>Limpar tudo</h2>
+            <p class="small">Apaga todos os registros e configurações salvos.</p>
+            <form action="{{ url_for('clear_all') }}" method="post" onsubmit="return confirm('Tem certeza que deseja apagar todos os dados?');">
+              <button type="submit" class="danger">Limpar tudo</button>
+            </form>
+          </div>
+
+          <div class="section">
+            <h2>Resumo da base</h2>
+            <p class="small">Mostra quantas categorias e quantas figurinhas estão registradas.</p>
+            <div class="stats-row">
+              <div class="stat-card">Categorias: <strong>{{ total_categories }}</strong></div>
+              <div class="stat-card">Figurinhas registradas: <strong>{{ total_owned }}</strong></div>
+            </div>
+            {% if category_summary %}
+              <div class="category-grid">
+                {% for item in category_summary %}
+                  <div class="category-card">
+                    <strong>{{ item.category }}</strong>
+                    <p class="small">Registradas: {{ item.owned }}</p>
+                    <p class="small">Faltando: {{ item.missing }}</p>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="small">Nenhuma categoria carregada ainda.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="footer">
+          <p>Último check: {{ last_checked or 'Nenhum' }}</p>
+          <p>Último registro: {{ last_registered or 'Nenhum' }}</p>
+          <p>Registered all: {{ registered_all or 'Nenhum' }}</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
